@@ -5,7 +5,7 @@
   "display": "standalone",
   "background_color": "#f7f7f5",
   "theme_color": "#f7f7f5",
-  "description": "Ofertas reales en Mercado Libre",
+  "description": "Más vendidos e historial de precios en Mercado Libre",
   "icons": [
     {
       "src": "icon.svg",

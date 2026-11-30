@@ -9,10 +9,11 @@ from urllib.parse import urlencode
 
 import requests
 
+import catalogo
 import config
 import db
 from generate_site import MAX_PCT, reference
-from ml_api import MercadoLibre
+from ml_api import AccessBlocked, MercadoLibre
 
 
 def notify(message):
@@ -96,20 +97,12 @@ def run(deals_only=False):
     # todas las categorías de ML México y sus subcategorías; las más específicas primero
     # para que cada producto quede en su categoría concreta y no en la general
     # (en modo deals_only se omite: es un chequeo rápido solo de la página de ofertas)
-    cats, names = [], {}
+    cats = []
     if not deals_only:
-        for top in ml.get("sites/MLM/categories") or []:
-            if top["id"] in config.EXCLUDED_CATEGORIES:
-                continue
-            subs = ml.subcategories(top["id"])
-            for cid, name in subs + [(top["id"], top["name"])]:
-                names.setdefault(name, []).append(top["name"])
-                cats.append((cid, name, top["name"], cid == top["id"]))
-        # nombres repetidos ("Accesorios", "Otros") se distinguen con su categoría padre
-        cats = [(c, n if len(names[n]) == 1 else f"{n} ({p})", top) for c, n, p, top in cats]
+        cats = catalogo.categories(ml)
         random.shuffle(cats)  # si se acaba el tiempo, cada día se cubre un tramo distinto
-        cats.sort(key=lambda c: c[2])  # estable: subcategorías primero, las generales al final
-        cats = [c[:2] for c in cats]
+        # estable: subcategorías primero, las generales al final
+        cats = [c[:2] for c in sorted(cats, key=lambda c: c[1] == c[2])]
     deadline = time.time() + config.MAX_RUN_MINUTES * 60
     by_id = dict(cats)
 
@@ -155,7 +148,10 @@ def run(deals_only=False):
 
     # primero los productos en promoción/relámpago que ML muestra hoy, aunque no estén entre los más vendidos
     print("\n== Ofertas y relámpago ==")
-    for pid in ml.deal_products():
+    deals = ml.deal_products()
+    if not deals:
+        print("::warning::La página de ofertas de Mercado Libre no devolvió ningún producto; no se revisó ninguna oferta")
+    for pid in deals:
         if time.time() > deadline:
             break
         seen.add(pid)
@@ -181,4 +177,22 @@ def run(deals_only=False):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    run(deals_only="--deals-only" in sys.argv)
+    only_deals = "--deals-only" in sys.argv
+    api, base = MercadoLibre(), db.connect()
+    if not catalogo.prices_available(api, base):
+        if only_deals:
+            print("::warning::Mercado Libre no entrega precios; no hay ofertas que revisar")
+        else:
+            catalogo.run_blocked(base, api, "403 al pedir precios")
+        base.close()
+        sys.exit(0)
+    base.close()
+    try:
+        run(deals_only=only_deals)
+    except AccessBlocked as e:
+        if only_deals:
+            print(f"::warning::Mercado Libre bloqueó los precios a media corrida. {e}")
+        else:
+            base = db.connect()
+            catalogo.run_blocked(base, MercadoLibre(), e)
+            base.close()

@@ -21,6 +21,10 @@ SITE = "MLM"  # Mercado Libre México
 EXCLUDED_CATEGORIES = {"MLM1743", "MLM1459", "MLM1540"}  # Autos y motos, Inmuebles, Servicios
 MAX_RUN_MINUTES = int(os.environ.get("MAX_RUN_MINUTES", 300))  # tope de main.py; al alcanzarlo termina y se publica lo avanzado
 MAX_AGE_DAYS = 3  # productos sin precio confirmado en estos días (agotados) se ocultan de la web
+CATALOG = False  # lo activa generate_site.load() cuando no hay precios recientes: se publica el catálogo sin precios actuales
+MIN_FRESH = 1000  # con menos productos con precio confirmado que estos se entra en modo catálogo
+CATALOG_DAYS = 30  # modo catálogo: productos con precio en los últimos días que hubo datos
+CATALOG_REFRESH_HOURS = 20  # el catálogo se renueva una vez al día
 RUN_HOURS_UTC = (0, 2, 4, 6, 12, 14, 16, 18, 20, 22)  # horas de las corridas (cron de update.yml): cada 2 h de 6 a 24 h en México
 
 SEARCHES = ["smart tv 32 pulgadas", "smart tv 40 pulgadas", "smart tv 43 pulgadas", "smart tv 50 pulgadas", "smart tv 55 pulgadas",

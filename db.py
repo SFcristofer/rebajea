@@ -27,6 +27,7 @@ def migrate(conn):
     for col, typ in (("orig", "REAL"), ("rep", "TEXT"), ("is_flash", "INTEGER")):
         if col not in cols:
             conn.execute(f"ALTER TABLE prices ADD COLUMN {col} {typ}")
+    conn.execute("CREATE TABLE IF NOT EXISTS catalog(product_id TEXT PRIMARY KEY, category TEXT, rank INTEGER, confirmed_at TEXT, active INTEGER)")
 
 
 def known_product(conn, product_id):

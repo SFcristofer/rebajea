@@ -10,6 +10,13 @@ API = "https://api.mercadolibre.com"
 OFFER_PAGES = ("https://www.mercadolibre.com.mx/ofertas?promotion_type=lightning", "https://www.mercadolibre.com.mx/ofertas")
 
 
+MAX_BLOCKED = 5  # 403 seguidos al pedir precios = bloqueo general, no un producto suelto
+
+
+class AccessBlocked(Exception):
+    """Mercado Libre niega a la aplicación el acceso a los precios."""
+
+
 class MercadoLibre:
     def __init__(self):
         self.session = requests.Session()
@@ -17,6 +24,7 @@ class MercadoLibre:
         self._expires = 0.0
         self._reps = {}
         self._paths = {}
+        self._blocked = 0
 
     def _auth(self):
         if self._token and time.time() < self._expires - 60:
@@ -96,6 +104,7 @@ class MercadoLibre:
             "id": product_id,
             "name": data.get("name", product_id),
             "image": (data.get("pictures") or [{}])[0].get("url"),
+            "status": data.get("status"),
             "link": data.get("permalink") or f"https://www.mercadolibre.com.mx/p/{product_id}",
         }
 
@@ -116,7 +125,16 @@ class MercadoLibre:
 
     def best_price(self, product_id):
         """(precio, original, reputación, is_flash, categoría) de la oferta nueva más barata de un vendedor confiable."""
-        data = self.get(f"products/{product_id}/items", limit=50)
+        try:
+            data = self.get(f"products/{product_id}/items", limit=50)
+        except requests.HTTPError as e:
+            if e.response.status_code != 403:
+                raise
+            self._blocked += 1
+            if self._blocked >= MAX_BLOCKED:
+                raise AccessBlocked(f"{self._blocked} respuestas 403 seguidas al pedir precios: {e.response.text[:200]}") from e
+            return None  # un 403 aislado: se salta el producto
+        self._blocked = 0
         if not data:
             return None
         items = [it for it in data.get("results", []) if it.get("condition") == "new" and it.get("price")]

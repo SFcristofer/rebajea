@@ -34,7 +34,7 @@ a{color:inherit}img{max-width:100%}
 
 /* portada: panel oscuro con brillo */
 .hero{max-width:1200px;margin:0 auto;padding:24px 24px 0}
-.hero .wrap{position:relative;overflow:hidden;max-width:none;padding:64px 56px 60px;border-radius:28px;color:#fff;
+.hero .wrap{position:relative;overflow:hidden;max-width:none;padding:28px 32px 30px;border-radius:24px;color:#fff;text-align:center;
  background:radial-gradient(600px 320px at 85% 10%,rgba(239,51,64,.45),transparent 70%),radial-gradient(520px 300px at 70% 110%,rgba(255,183,3,.28),transparent 70%),radial-gradient(500px 360px at 0% 100%,rgba(14,124,102,.35),transparent 70%),#141210}
 .hero .wrap::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.82);font-size:.76rem;font-weight:500;letter-spacing:.02em;padding:6px 14px;border-radius:999px}
@@ -43,7 +43,9 @@ h1,h2,.how li::before{font-family:var(--serif)}
 h1{font-size:clamp(2.1rem,5.4vw,4.2rem);line-height:1.02;letter-spacing:-.045em;font-weight:800;margin:20px 0 16px;max-width:15ch}
 h1 em{font-style:normal;background:linear-gradient(90deg,#ff6b6b,#ffb703);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{color:var(--mut);font-size:1.05rem;max-width:560px}
-.hero .lead{max-width:540px;font-size:1.08rem;color:rgba(255,255,255,.72)}.hero .lead strong{color:#fff}
+.hero h1{font-size:clamp(1.6rem,3.4vw,2.5rem);line-height:1.1;letter-spacing:-.035em;max-width:24ch;margin:14px auto 10px;text-wrap:balance}
+.hero .eyebrow{margin:0}
+.hero .lead{max-width:620px;margin:0 auto;text-wrap:balance;font-size:1rem;color:rgba(255,255,255,.72)}.hero .lead strong{color:#fff}
 .hero .lead a{color:#fff;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.4)}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
 .btn{display:block;text-align:center;background:var(--ink);color:#fff;text-decoration:none;font-weight:600;padding:11px;border-radius:12px;transition:background .15s,transform .15s}
@@ -174,6 +176,7 @@ footer p{margin-top:8px}.legal a{color:var(--teal)}footer p a,footer a{color:#ff
 .pk{display:inline-block;font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;background:var(--ink);color:#fff;padding:3px 8px;border-radius:6px;margin-bottom:6px}
 .promo.uni{background:linear-gradient(120deg,#e7f5f1,#fff);border-color:#cfe8e0}
 .promos.ad{border-top:1px solid var(--line);padding-top:1rem}.promos.ad .pk{background:var(--mut)}
+.rb-band+section{padding-top:32px}
 .rb-band{display:grid;grid-template-columns:3fr 1fr;gap:12px;margin-top:20px;padding-top:20px}
 .rb-uni,.rb-hire{display:flex;align-items:center;gap:12px;padding:12px 18px;border-radius:14px;text-decoration:none;color:var(--ink);border:1px solid #cfe8e0;background:linear-gradient(120deg,#e7f5f1,#fff);transition:transform .2s,box-shadow .2s}
 .rb-uni strong{flex:1;font-weight:600}.rb-tag{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--teal)}.rb-go{font-weight:600;color:var(--teal)}
@@ -206,7 +209,7 @@ body.xmas .top::after{content:"";position:absolute;left:0;right:0;bottom:-7px;he
 body.xmas .logo::after{content:"🔔";position:absolute;right:-20px;top:-8px;font-size:.85rem;transform-origin:50% 0;animation:ring 2.6s ease-in-out infinite}
 @keyframes ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-16deg)}30%{transform:rotate(10deg)}40%{transform:rotate(-6deg)}}
 body.xmas .hero .wrap{background:radial-gradient(600px 320px at 88% 0%,rgba(225,29,46,.5),transparent 70%),radial-gradient(520px 320px at 60% 120%,rgba(255,183,3,.22),transparent 70%),radial-gradient(560px 380px at 0% 100%,rgba(18,115,71,.55),transparent 70%),#0f1a14}
-body.xmas .hero .wrap::before{content:"❄ ✦ ❄";position:absolute;right:48px;top:40px;font-size:2.6rem;letter-spacing:.5em;color:rgba(255,255,255,.12);pointer-events:none}
+body.xmas .hero .wrap::before{content:"❄ ✦ ❄";position:absolute;right:28px;top:22px;font-size:1.6rem;letter-spacing:.5em;color:rgba(255,255,255,.12);pointer-events:none}
 body.xmas .eyebrow::before{content:"🎄"}
 body.xmas h1 em{background-image:linear-gradient(90deg,#ff5a5f,#ffd166)}
 body.xmas .sh h2::after{content:"✦";font-size:.7em;color:var(--gold)}
@@ -225,7 +228,7 @@ body.xmas footer{background:#0f1a14}
  .nav{padding:10px 14px;flex-wrap:wrap;gap:8px 10px}.logo{font-size:1.25rem}
  .sb{order:2;flex:1 1 0;min-width:0;max-width:none}#q{font-size:16px}
  .tabs{order:3;flex:0 0 100%;min-width:0;margin:0;overflow-x:auto;scrollbar-width:none}.tabs a{padding:5px 11px}
- .hero{padding:14px 12px 0}.hero .wrap{padding:36px 22px 34px;border-radius:22px}h1{margin:14px 0 10px}.hero .lead{font-size:.98rem;line-height:1.5}
+ .hero{padding:14px 12px 0}.hero .wrap{padding:22px 16px 24px;border-radius:20px}h1{margin:14px 0 10px}.hero .eyebrow{font-size:.7rem;padding:5px 10px}.hero .lead{font-size:.94rem;line-height:1.5}
  .cta{flex-direction:column;gap:10px}.cta a{width:100%;padding:13px}
  section{padding-top:40px}.sh{flex-wrap:wrap;gap:4px 12px}
  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:calc(100% + 32px);margin:0 -16px;padding:2px 16px 6px}

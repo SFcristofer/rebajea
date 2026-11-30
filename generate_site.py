@@ -12,9 +12,11 @@ from collections import Counter
 from html import escape
 from urllib.parse import urlencode
 
+import catalogo_web
 import config
 import db
 
+ME = sys.modules[__name__]
 FAQ = [
     ("¿Cómo detectan las ofertas?",
      "Guardamos el precio de cada producto de forma periódica y lo comparamos con su historial. "
@@ -62,6 +64,10 @@ def slug(s):
 def load():
     conn = sqlite3.connect(sys.argv[1] if len(sys.argv) > 1 else config.DB_PATH)
     db.migrate(conn)  # una base anterior puede no tener columnas nuevas
+    fresh = conn.execute("SELECT COUNT(DISTINCT product_id) FROM prices WHERE seen_at >= datetime('now', ?)", (f"-{config.MAX_AGE_DAYS} day",)).fetchone()[0]
+    if fresh < config.MIN_FRESH:  # sin precios vigentes: catálogo sin precios (vuelve solo a precios cuando los haya)
+        config.CATALOG = True
+        return catalogo_web.load(ME, conn)
     rows = conn.execute(
         """SELECT p.name, p.link, p.category, p.image, p.id,
                   (SELECT price FROM prices WHERE product_id=p.id ORDER BY seen_at DESC, rowid DESC LIMIT 1),
@@ -251,6 +257,8 @@ def spark(ps):
 
 
 def card(i, up=""):
+    if config.CATALOG:
+        return catalogo_web.card(ME, i, up)
     deal = i["pct"] >= config.MIN_DROP_PCT
     flash = i.get("is_flash")
     hot = i["pct"] >= 60 and not flash
@@ -326,7 +334,7 @@ def layout(path, title, desc, body, active="", ld=(), robots="index, follow", pr
 <meta name="theme-color" content="#f7f7f5">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Geist:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{up}style.css">
+<link rel="stylesheet" href="{up}style.css?v=2">
 <script type="application/ld+json">{json.dumps(list(ld), ensure_ascii=False)}</script>
 </head>
 <body{XMAS} data-up="{up}">
@@ -347,12 +355,14 @@ def layout(path, title, desc, body, active="", ld=(), robots="index, follow", pr
   <p>{config.SITE_NAME} {DISCLAIMER}</p>
   <p>{" · ".join(f'<a href="{up}{p}">{n}</a>' for n, p in LEGAL)}{f' · Contacto: <a href="mailto:{config.CONTACT_EMAIL}">{config.CONTACT_EMAIL}</a>' if config.CONTACT_EMAIL else ""}</p>
 </div></footer>
-<script src="{up}app.js" defer></script>
+<script src="{up}app.js?v=2" defer></script>
 {stats_tag()}</body>
 </html>"""
 
 
 def item_ld(items, start=1):
+    if config.CATALOG:
+        return catalogo_web.item_ld(ME, items, start)
     return {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": [
         {"@type": "ListItem", "position": n, "item": {
             "@type": "Product", "name": i["name"], "image": i["image"],
@@ -395,7 +405,7 @@ FILTERS = """<div class="tools flt" data-k="{k}" data-m="{m}"><select class="chi
 
 def filters(key, items, m=""):
     """Filtros reales sobre TODA la lista (no solo la página): app.js usa search.json con esta clave."""
-    if not key or len(items) < 8:
+    if config.CATALOG or not key or len(items) < 8:
         return ""
     hi = max(i["now"] for i in items)
     prices = "".join(f'<option value="{v}">Hasta {money(v)}</option>' for v in (300, 500, 1000, 2000, 3000, 5000, 8000, 10000, 15000, 20000, 30000)
@@ -427,6 +437,8 @@ def paged(base, active, trail, title, desc, h1, lead, items, after="", robots="i
 
 def hub(path, active, name, h1, lead, entries):
     """Índice de categorías o temas: entries = [(nombre, ruta, items)]."""
+    if config.CATALOG:
+        return catalogo_web.hub(ME, path, active, name, h1, lead, entries)
     up = rel(path)
     def tile(n, p, s):
         top = max((i for i in s if i["image"]), key=lambda i: i["score"], default=None)  # portada: la mejor promoción
@@ -531,14 +543,16 @@ def home(items, deals, lists, seasons=()):
 
 
 def search_page():
+    sorts = ('<option value="h">Más han bajado antes</option>' if config.CATALOG else
+             '<option value="d">Mayor descuento</option><option value="a">Mayor ahorro en pesos</option><option value="p">Menor precio</option>')
     body = """<section class="wrap"><h1 class="lh sr">Resultados para «<span id="rq"></span>»</h1>
   <p class="cnt" id="cnt"></p>
   <div class="tools"><div class="chips" id="cf"></div>
-  <select class="chip" id="so" aria-label="Ordenar"><option value="r">Más relevantes</option><option value="d">Mayor descuento</option><option value="a">Mayor ahorro en pesos</option><option value="p">Menor precio</option></select></div>
+  <select class="chip" id="so" aria-label="Ordenar"><option value="r">Más relevantes</option>%SORTS%</select></div>
   <p class="none" id="none" hidden>No encontramos productos. Prueba con otra palabra o explora las <a class="all" href="../c/">categorías</a>.</p>
   <div class="grid" id="res"></div>
   <p class="more"><button class="chip" id="more" hidden>Ver más resultados</button></p></section>"""
-    return layout("buscar/", f"Buscar productos | {config.SITE_NAME}", "Busca ofertas en Mercado Libre México.", body, robots="noindex, follow")
+    return layout("buscar/", f"Buscar productos | {config.SITE_NAME}", "Busca productos en Mercado Libre México.", body.replace("%SORTS%", sorts), robots="noindex, follow")
 
 
 def legal_pages():
@@ -683,6 +697,8 @@ def product_page(i, related, cat_path):
 
 def build(items):
     """Todas las páginas del sitio: {ruta: html}."""
+    if config.CATALOG:
+        return catalogo_web.build(ME, items)
     today = date.today().isoformat()
     deals = mix([i for i in items if i["pct"] >= config.MIN_DROP_PCT and not i["off"]]) + [i for i in items if i["pct"] >= config.MIN_DROP_PCT and i["off"]]
     for i in items:  # página propia solo con historial que aporte algo (≥5 precios y que haya cambiado)
@@ -781,6 +797,8 @@ def build(items):
 
 
 def search_index(items):
+    if config.CATALOG:
+        return catalogo_web.search_index(ME, items)
     return [dict(n=i["name"], c=i["cat"], p=round(i["now"]), t=round(i["top"]), d=round(i["pct"], 1),
                  l=aff(i["link"]), i=i["image"] or "", r=i["rep"], g=i["tag"], id=i["id"], f=int(bool(i.get("is_flash"))),
                  k=i.get("k", []), u=i.get("page", "")) for i in items]
@@ -790,6 +808,12 @@ def main():
     out = config.OUT_DIR
     out.mkdir(exist_ok=True)
     items = load()
+    try:
+        before = len(json.loads((out / "search.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        before = 0
+    if len(items) < before * 0.1:  # precios caducados (p. ej. ML bloqueó el acceso): no vaciar el sitio publicado
+        sys.exit(f"::error::Solo {len(items)} productos vigentes de {before} publicados; no se regenera el sitio")
     pages = build(items)
     # borra solo las páginas que ya no existen (paginación o categorías viejas)
     keep = {(out / p / "index.html").resolve() for p in pages}
@@ -818,7 +842,7 @@ def main():
     nxt = min((now.replace(hour=h, minute=0, second=0, microsecond=0) + timedelta(days=d) for d in (0, 1) for h in config.RUN_HOURS_UTC),
               key=lambda t: (t <= now, t))
     # "next" = arranque de la próxima corrida; la página tarda unos minutos más en publicarse
-    (out / "status.json").write_text(json.dumps({"updated": now.isoformat(), "next": nxt.isoformat()}), encoding="utf-8")
+    (out / "status.json").write_text(json.dumps(catalogo_web.status() if config.CATALOG else {"updated": now.isoformat(), "next": nxt.isoformat()}), encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {config.SITE_URL}/sitemap.xml\n")
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
@@ -836,7 +860,7 @@ def main():
         "display": "standalone",
         "background_color": "#f7f7f5",
         "theme_color": "#f7f7f5",
-        "description": "Ofertas reales en Mercado Libre",
+        "description": "Más vendidos e historial de precios en Mercado Libre" if config.CATALOG else "Ofertas reales en Mercado Libre",
         "icons": [
             {"src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml"},
             {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}
