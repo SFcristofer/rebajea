@@ -304,6 +304,10 @@ def stats_tag():
     return f'<script data-goatcounter="https://{c}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>' if c else ""
 
 
+# Travelpayouts Drive: monetiza enlaces de viaje y verifica el sitio (marker 614468)
+TP_DRIVE = """<script data-cmp-ab="2">(function(){var s=document.createElement("script");s.async=1;s.setAttribute("data-cmp-ab","2");s.src="https://tp-em.com/NjE0NDY4.js?t=614468";document.head.appendChild(s);})();</script>"""
+
+
 def layout(path, title, desc, body, active="", ld=(), robots="index, follow", prev=None, nxt=None):
     """Envoltorio común: head SEO, navbar con buscador y pestañas, footer y scripts."""
     up, url = rel(path), f"{config.SITE_URL}/{path}"
@@ -336,6 +340,7 @@ def layout(path, title, desc, body, active="", ld=(), robots="index, follow", pr
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{up}style.css?v=2">
 <script type="application/ld+json">{json.dumps(list(ld), ensure_ascii=False)}</script>
+{TP_DRIVE}
 </head>
 <body{XMAS} data-up="{up}">
 <header class="top"><div class="wrap nav">
